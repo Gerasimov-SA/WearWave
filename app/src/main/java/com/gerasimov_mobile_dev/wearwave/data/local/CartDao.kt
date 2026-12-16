@@ -23,4 +23,9 @@ interface CartDao {
 
     @Query("DELETE FROM cart_items")
     suspend fun clear()
+    @Query("UPDATE cart_items SET qty = qty + :delta WHERE cartItemId = :cartItemId")
+    suspend fun incrementQty(cartItemId: String, delta: Int)
+
+    @Query("UPDATE cart_items SET qty = :qty WHERE cartItemId = :cartItemId")
+    suspend fun updateQty(cartItemId: String, qty: Int)
 }
