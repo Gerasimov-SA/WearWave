@@ -19,7 +19,7 @@ class FirestoreProductPagingSource(
 
     override suspend fun load(params: LoadParams<String>): LoadResult<String, Product> {
         return try {
-            val base = (searchQuery?.takeIf { it.isNotBlank() })?.let { q ->
+            var query: Query = (searchQuery?.takeIf { it.isNotBlank() })?.let { q ->
                 firestore.collection("products")
                     .whereGreaterThanOrEqualTo("titleLower", q.lowercase())
                     .whereLessThanOrEqualTo("titleLower", q.lowercase() + "\uf8ff")
@@ -31,20 +31,15 @@ class FirestoreProductPagingSource(
                 if (filters.onlyNew) q = q.whereEqualTo("isNew", true)
                 filters.minPrice?.let { q = q.whereGreaterThanOrEqualTo("price", it) }
                 filters.maxPrice?.let { q = q.whereLessThanOrEqualTo("price", it) }
-                if (filters.sizes.isNotEmpty()) q = q.whereArrayContainsAny("sizes", filters.sizes)
-                if (filters.colors.isNotEmpty()) q =
-                    q.whereArrayContainsAny("colors", filters.colors)
+                // Размеры — array-содержание; цвета режем локально (см. архитектуру)
+                if (filters.sizes.isNotEmpty()) q = q.whereArrayContainsAny("sizes", filters.sizes.toList())
                 q
             }
 
-            val desc = filters.sort == ProductSort.PRICE_DESC
-            val direction = if (desc) Query.Direction.DESCENDING
-            else Query.Direction.ASCENDING
-            var query = base.orderBy(filters.sort.field, direction)
+            query = query.orderBy(filters.sort.field, filters.sort.direction)
 
             if (params.key != null) {
-                val cursorDoc =
-                    firestore.collection("products").document(params.key!!).get().await()
+                val cursorDoc = firestore.collection("products").document(params.key!!).get().await()
                 query = query.startAfter(cursorDoc)
             }
 
@@ -52,11 +47,7 @@ class FirestoreProductPagingSource(
             val items = page.documents.mapNotNull { it.toProduct() }
             val nextKey = if (items.size == params.loadSize) page.documents.last().id else null
 
-            LoadResult.Page(
-                data = items,
-                prevKey = null,
-                nextKey = nextKey
-            )
+            LoadResult.Page(data = items, prevKey = null, nextKey = nextKey)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

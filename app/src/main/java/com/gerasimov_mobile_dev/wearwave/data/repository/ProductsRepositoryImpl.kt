@@ -18,14 +18,11 @@ class ProductsRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore
 ) : ProductsRepository {
 
-    override fun catalogPagingSource(filters: CatalogFilters): PagingSource<String, Product> {
-        // Paging требует стабильный тип ключа: оборачиваем DocumentSnapshot через хранилище последнего курсора
-        return FirestoreProductPagingSource(firestore, filters)
-    }
+    override fun catalogPagingSource(filters: CatalogFilters): PagingSource<String, Product> =
+        FirestoreProductPagingSource(firestore, filters)
 
-    override fun searchPagingSource(query: String, filters: CatalogFilters): PagingSource<String, Product> {
-        return FirestoreProductPagingSource(firestore, filters, searchQuery = query)
-    }
+    override fun searchPagingSource(query: String, filters: CatalogFilters): PagingSource<String, Product> =
+        FirestoreProductPagingSource(firestore, filters, searchQuery = query)
 
     override fun getCategories(gender: String): Flow<List<Category>> = callbackFlow {
         firestore.collection("categories")
