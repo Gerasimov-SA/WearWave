@@ -1,20 +1,22 @@
 
 package com.gerasimov_mobile_dev.wearwave.ui.state
 
-enum class ProductSort(val field: String) {
-    POPULARITY("popularityScore"),
-    NEWEST("createdAt"),
-    PRICE_ASC("price"),
-    PRICE_DESC("price"),
-    DISCOUNT("discountPercent")
+import com.google.firebase.firestore.Query
+
+enum class ProductSort(val field: String, val direction: Query.Direction) {
+    POPULARITY("popularityScore", Query.Direction.DESCENDING),
+    NEWEST("createdAt", Query.Direction.DESCENDING),
+    PRICE_ASC("price", Query.Direction.ASCENDING),
+    PRICE_DESC("price", Query.Direction.DESCENDING),
+    DISCOUNT("discountPercent", Query.Direction.DESCENDING)
 }
 
 data class CatalogFilters(
     val gender: String? = null,
     val categoryId: String? = null,
     val subcategoryId: String? = null,
-    val sizes: List<String> = emptyList(),
-    val colors: List<String> = emptyList(),
+    val sizes: Set<String> = emptySet(),
+    val colors: Set<String> = emptySet(),
     val minPrice: Int? = null,
     val maxPrice: Int? = null,
     val onlySale: Boolean = false,
@@ -23,5 +25,9 @@ data class CatalogFilters(
 ) {
     fun hasActiveFilters(): Boolean =
         sizes.isNotEmpty() || colors.isNotEmpty() || minPrice != null || maxPrice != null ||
-                onlySale || onlyNew
+                onlySale || onlyNew || sort != ProductSort.POPULARITY ||
+                categoryId != null || subcategoryId != null
+
+    fun toggleSize(size: String) = copy(sizes = if (size in sizes) sizes - size else sizes + size)
+    fun toggleColor(color: String) = copy(colors = if (color in colors) colors - color else colors + color)
 }
